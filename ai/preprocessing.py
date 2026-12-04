@@ -1,7 +1,14 @@
 import re
 import string
 import nltk
+from pathlib import Path
+import nltk
 
+# Locate NLTK resources bundled with the project.
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
+NLTK_DATA_DIR = PROJECT_ROOT / "nltk_data"
+
+nltk.data.path.insert(0, str(NLTK_DATA_DIR))
 # Download required NLTK resources
 nltk.download("stopwords", quiet=True)
 nltk.download("wordnet", quiet=True)
