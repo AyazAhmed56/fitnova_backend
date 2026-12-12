@@ -591,16 +591,20 @@ class NutritionService:
         if not column:
             return []
 
-        rows = await self.db.select(
-            "nutrition_foods",
-            [
-                ("select", "*"),
-                ("food_type", "eq.raw"),
-                (column, "not.is.null"),
-                ("order", f"{column}.desc"),
-                ("limit", str(min(max(candidate_limit, 100), 1000))),
-            ],
-        )
+        try:
+            rows = await self.db.select(
+                "nutrition_foods",
+                [
+                    ("select", "*"),
+                    ("food_type", "eq.raw"),
+                    (column, "not.is.null"),
+                    ("order", f"{column}.desc"),
+                    ("limit", str(min(max(candidate_limit, 100), 1000))),
+                ],
+            )
+        except RuntimeError:
+            # e.g. the table has no column for this nutrient; use USDA.
+            return []
 
         candidates: list[NutritionFood] = []
 
