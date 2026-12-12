@@ -1,9 +1,12 @@
+import logging
 import os
 
 from dotenv import load_dotenv
 from google import genai
 
 load_dotenv()
+
+logger = logging.getLogger(__name__)
 
 
 class GeminiService:
@@ -29,7 +32,12 @@ class GeminiService:
 
         except Exception as e:
 
-            return f"Gemini Error: {e}"
+            # Details go to the server log, not to the app user.
+            logger.exception("Gemini request failed: %s", e)
+            return (
+                "The AI Coach is busy right now. "
+                "Please try again in a moment."
+            )
 
 
 if __name__ == "__main__":

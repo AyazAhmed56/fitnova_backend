@@ -6,7 +6,7 @@ Required backend environment variables:
 
 Optional:
     FITNOVA_PROFILE_TABLE (default: profiles)
-    FITNOVA_PROFILE_USER_ID_COLUMN (default: user_id)
+    FITNOVA_PROFILE_USER_ID_COLUMN (default: id)
 
 Keep the service-role key on the backend only; never ship it in Flutter.
 Adjust the table/column variables to match your Supabase schema.
@@ -21,6 +21,17 @@ from urllib.request import Request, urlopen
 
 logger = logging.getLogger(__name__)
 
+# goal_details.goal_name -> table holding that goal's fields.
+GOAL_TABLES = {
+    "Lose Weight": "lose_weight_goals",
+    "Weight Gain": "weight_gain_goals",
+    "Build Muscle": "build_muscle_goals",
+    "Strength & Power": "strength_power_goals",
+    "Improve Endurance": "endurance_goals",
+    "General Fitness": "general_fitness_goals",
+    "Athletic Performance": "athletic_performance_goals",
+}
+
 
 class ProfileService:
     def __init__(self):
@@ -31,7 +42,7 @@ class ProfileService:
         )
         self.table = os.getenv("FITNOVA_PROFILE_TABLE", "profiles")
         self.user_id_column = os.getenv(
-            "FITNOVA_PROFILE_USER_ID_COLUMN", "user_id"
+            "FITNOVA_PROFILE_USER_ID_COLUMN", "id"
         )
         self.timeout = float(os.getenv("FITNOVA_PROFILE_TIMEOUT", "8"))
 
@@ -47,10 +58,32 @@ class ProfileService:
             )
             return {}
 
+        profile = self._fetch_row(self.table, self.user_id_column, user_id)
+        if not profile:
+            return {}
+
+        # The goal is stored outside the profiles table. A failure here
+        # must not discard the profile that was already loaded.
+        try:
+            goal = self._fetch_row("goal_details", "profile_id", user_id)
+            if goal:
+                profile["goal"] = goal.get("goal_name")
+                goal_table = GOAL_TABLES.get(profile["goal"])
+                if goal_table:
+                    profile.update(
+                        self._fetch_row(goal_table, "goal_id", goal["id"])
+                    )
+        except RuntimeError:
+            logger.exception("Unable to load goal for user_id=%s", user_id)
+
+        return profile
+
+    def _fetch_row(self, table_name: str, column_name: str, match) -> dict:
+        """Return the first row where column_name equals match, or {}."""
         # Quote identifiers and values to prevent malformed REST URLs.
-        table = quote(self.table, safe="")
-        column = quote(self.user_id_column, safe="")
-        value = quote(str(user_id), safe="")
+        table = quote(table_name, safe="")
+        column = quote(column_name, safe="")
+        value = quote(str(match), safe="")
         url = (
             f"{self.supabase_url}/rest/v1/{table}"
             f"?{column}=eq.{value}&select=*"
@@ -87,6 +120,5 @@ class ProfileService:
         if not isinstance(rows, list) or not rows:
             return {}
 
-        # A profile table should have one row per user. Use the first row.
         row = rows[0]
         return row if isinstance(row, dict) else {}

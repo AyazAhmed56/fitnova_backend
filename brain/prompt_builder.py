@@ -93,3 +93,70 @@ class PromptBuilder:
         for source, target in self.FIELD_ALIASES.items():
             if source in profile and target not in normalized:
                 normalized[target] = profile[source]
+
+        # Send only the listed, non-empty fields to the model.
+        return {
+            field: normalized[field]
+            for field in self.PROFILE_FIELDS
+            if normalized.get(field) not in (None, "", [], {})
+        }
+
+    def build(self, context: dict) -> str:
+        profile = self._prepare_profile(context.get("user_profile"))
+
+        prompt = f"""
+You are FitNova AI.
+
+You are an expert Fitness Coach, Sports Nutritionist,
+Physiotherapist and Health Coach.
+
+Analyze the following user information carefully.
+
+=========================
+CURRENT USER MESSAGE
+=========================
+{context["user_message"]}
+
+=========================
+USER PROFILE
+=========================
+{self._json(profile) if profile else "No saved profile available."}
+
+=========================
+INTENT
+=========================
+{context["intent"]}
+
+=========================
+CURRENT ENTITIES
+=========================
+{self._json(context["current_entities"])}
+
+=========================
+CONVERSATION MEMORY
+=========================
+{self._json(context["memory"])}
+
+=========================
+INSTRUCTIONS
+=========================
+
+1. Answer the current message. The detected intent is only a hint
+   and may be wrong.
+
+2. Use conversation memory and the user profile when relevant.
+   Respect allergies, medical conditions and dietary preferences.
+
+3. If the question is injury related, prioritize user safety.
+
+4. Keep the answer personalized and concise.
+
+5. Never recommend steroids, unsafe medicines,
+   dangerous exercises or illegal substances.
+
+6. If you are unsure, recommend consulting a healthcare professional.
+
+Return only the answer.
+"""
+
+        return prompt.strip()
