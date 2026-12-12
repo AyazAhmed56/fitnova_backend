@@ -1,5 +1,6 @@
 import logging
 import os
+import re
 
 from dotenv import load_dotenv
 from google import genai
@@ -7,6 +8,15 @@ from google import genai
 load_dotenv()
 
 logger = logging.getLogger(__name__)
+
+
+def to_plain_text(text: str) -> str:
+    """Remove Markdown symbols the model adds despite the instructions."""
+    text = re.sub(r"^[ \t]*(#{1,6}|>)[ \t]*", "", text, flags=re.M)
+    text = re.sub(r"^[ \t]*([-*_])(\1|[ \t]){2,}$", "", text, flags=re.M)
+    text = re.sub(r"^([ \t]*)[*+-][ \t]+", "\\1• ", text, flags=re.M)
+    text = re.sub(r"\*+|__|`", "", text)
+    return re.sub(r"\n{3,}", "\n\n", text).strip()
 
 
 class GeminiService:
@@ -28,7 +38,7 @@ class GeminiService:
                 contents=prompt
             )
 
-            return response.text.strip()
+            return to_plain_text(response.text)
 
         except Exception as e:
 

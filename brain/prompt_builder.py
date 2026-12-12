@@ -156,6 +156,10 @@ INSTRUCTIONS
 
 6. If you are unsure, recommend consulting a healthcare professional.
 
+Write in plain conversational text, the way a coach would type a
+message. Do not use Markdown: no #, *, ** or backticks, and no
+headings. For steps, use short paragraphs or "1." numbering.
+
 Return only the answer.
 """
 
