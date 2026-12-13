@@ -29,6 +29,18 @@ class GeminiService:
 
         self.model = "gemini-2.5-flash"
 
+    def generate_json(self, prompt: str) -> str:
+        """Raw JSON text. Errors are raised so the caller can report them."""
+        response = self.client.models.generate_content(
+            model=self.model,
+            contents=prompt,
+            config={
+                "response_mime_type": "application/json",
+                "http_options": {"timeout": 40_000},
+            },
+        )
+        return response.text or ""
+
     def generate(self, prompt: str):
 
         try:

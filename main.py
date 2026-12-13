@@ -3,9 +3,11 @@ from pydantic import BaseModel
 from fastapi.middleware.cors import CORSMiddleware
 from nutrition.router import router as nutrition_router
 from ai_pipeline import AIPipeline
+from progress.report import router as progress_router
 
 app = FastAPI(title="FitNova AI Coach API")
 app.include_router(nutrition_router)
+app.include_router(progress_router)
 
 # Allow Flutter/frontend to connect
 app.add_middleware(
